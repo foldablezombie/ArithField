@@ -5,11 +5,7 @@
 **Arithmetic Structures and Vector Geometry for Self-Organizing Networks**<br/>
 산술적 구조와 벡터·텐서 기하에 기반한 자기조직화 네트워크 엔진
 
-```math
-T_u = \left\langle d_{uv}\,\mathbf e_{uv}\mathbf e_{uv}^{\top}\right\rangle_w
-\quad\Longrightarrow\quad
-\boxed{G_u = I + \alpha T_u}
-```
+<a href="#geometry"><img src="./assets/metric.svg" alt="국소 응력 텐서 Tᵤ = ⟨dᵤᵥ eᵤᵥ eᵤᵥᵀ⟩w에서 유도 계량 Gᵤ = I + αTᵤ를 구합니다." width="558" /></a>
 
 **국소 응력 텐서** $T_u$는 이웃까지의 거리와 연결이 집중된 방향을 담습니다.<br/>
 **유도 계량** $G_u$로 정점의 움직임을 방향별로 조절한 뒤, 새 위치에서 $T_u$를 다시 계산합니다.
@@ -114,7 +110,7 @@ G_u = I + \alpha T_u
 
 ```math
 \widetilde G_u=\frac{G_u}{(\det G_u)^{1/3}},\qquad
-\widetilde G_u^{-1}=\frac{\operatorname{adj}(G_u)}{(\det G_u)^{2/3}}
+\widetilde G_u^{-1}=\frac{\mathrm{adj}(G_u)}{(\det G_u)^{2/3}}
 ```
 
 3차원에서 이렇게 정규화하면 $\det\widetilde G_u=1$이 됩니다. 엔진은 역행렬 $\widetilde G_u^{-1}$을 가속도에 적용합니다.
@@ -123,10 +119,10 @@ G_u = I + \alpha T_u
 
 `mera2`는 연결이 강한 정점부터 묶어 작은 그래프를 만들고, 여기서 먼저 전체 형태를 계산합니다. 축약 단계와 원래 해상도에서 같은 위치 갱신 규칙을 사용합니다.
 
-양의 실근 $\varphi_3 \approx 1.220744$와 소수 부분을 취하는 함수 $\operatorname{frac}$로 세 좌표를 만듭니다.
+양의 실근 $\varphi_3 \approx 1.220744$와 소수 부분을 취하는 함수 $\mathrm{frac}$로 세 좌표를 만듭니다.
 
 ```math
-R_3(k)=\operatorname{frac}\left[
+R_3(k)=\mathrm{frac}\left[
   \left(\tfrac12,\tfrac12,\tfrac12\right)
   + k\left(\varphi_3^{-1},\varphi_3^{-2},\varphi_3^{-3}\right)
 \right]
@@ -168,7 +164,7 @@ R_3(k)=\operatorname{frac}\left[
 ```math
 \begin{aligned}
 S_u &= \log(1+\tau_\infty/m_\tau)+\log(1+(1-C_u)/m_C)+\log(1+h_u/m_h) \\
-q_u &= \operatorname{round}\left(255\,S_u/\max_v S_v\right)
+q_u &= \mathrm{round}\left(255\,S_u/\max_v S_v\right)
 \end{aligned}
 ```
 
