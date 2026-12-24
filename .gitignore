@@ -1,0 +1,29 @@
+# macOS
+.DS_Store
+._*
+
+# Secrets / Keys
+.openalex_key
+*.env
+.env.*
+
+# Compiled C++ binaries
+sim_cosmic_3d
+build_octree_3d
+compute_morph_3d
+compute_insights_3d
+neighbors_3d
+*.o
+*.out
+
+# Large local-only datasets (>100MB or not required for GitHub Pages static streaming)
+/data-local/
+data/meta.sqlite
+data/meta.sqlite-*
+data/adj.bin
+data/nodes.bin
+data/coords_3d.bin
+data/observers.bin
+data/eff_res.bin
+data/louvain.bin
+data/edges_3d.bin
