@@ -5,9 +5,16 @@
 **Arithmetic Structures and Vector Geometry for Self-Organizing Networks**<br/>
 산술적 구조와 벡터·텐서 기하에 기반한 자기조직화 네트워크 엔진
 
-대수적 수열로 초기 위치를 정하고, 이웃을 향한 벡터와 응력 텐서로 네트워크의 형태를 읽습니다.
+```math
+T_u = \left\langle d_{uv}\,\mathbf e_{uv}\mathbf e_{uv}^{\top}\right\rangle_w
+\quad\Longrightarrow\quad
+\boxed{G_u = I + \alpha T_u}
+```
 
-[**3D 인용 지도 열기**](https://foldablezombie.github.io/ArithField/) · [연구 질문과 설계](#overview) · [빠른 시작](#quickstart) · [지도 탐색](#ux) · [핵심 수식](#geometry) · [검증 결과](#validation) · [빌드](#build)
+**국소 응력 텐서** $T_u$는 이웃까지의 거리와 연결이 집중된 방향을 담습니다.<br/>
+**유도 계량** $G_u$로 정점의 움직임을 방향별로 조절한 뒤, 새 위치에서 $T_u$를 다시 계산합니다.
+
+[**3D 인용 지도 열기**](https://foldablezombie.github.io/ArithField/) · [**핵심 수식**](#geometry) · [연구 질문과 설계](#overview) · [빠른 시작](#quickstart) · [지도 탐색](#ux) · [검증 결과](#validation) · [빌드](#build)
 
 <img src="./assets/preview_jump.png" alt="ArithField에서 이종 융합을 선택한 화면. 인용 지도 위의 번호 핀이 오른쪽 논문 다섯 편과 대응한다." width="78%" />
 
@@ -23,11 +30,19 @@
 
 ArithField는 이 두 질문을 공간 전체와 개별 정점에서 각각 살펴봅니다. OpenAlex 논문 100만 편을 다루는 `mera2` 설정에서는 학문 분류와 Louvain 군집 라벨을 배치와 연결 점수 계산에 사용하지 않습니다. 좌표가 정해진 뒤에 분류 정보를 대조해 공간에 나타난 패턴을 확인합니다.
 
-### 왜 수열과 벡터, 텐서를 함께 쓸까?
+### 평균 방향이 0이어도 연결의 모양은 다릅니다
 
 중심에서 같은 거리에 이웃 여섯 개를 서로 반대 방향의 세 쌍으로 놓아 봅시다. 세 쌍을 한 축 근처에 모아도, 평면에 펼쳐도, 서로 직교하는 세 축에 놓아도 평균 방향 벡터는 0입니다. 이웃 수와 평균 거리, 스칼라 응력도 같습니다.
 
-여기서 방향 벡터와 그 전치의 곱을 더하면 차이가 드러납니다. $(-\mathbf e)(-\mathbf e)^\top=\mathbf e\mathbf e^\top$이므로 반대 방향의 두 이웃이 **같은 축에 대한 정보**를 남깁니다. 응력 텐서의 고유값을 비교하면 연결이 한 축에 집중되는지, 한 평면에 퍼지는지, 세 방향에 고르게 분포하는지 구분할 수 있습니다.
+```math
+\mathbf e+(-\mathbf e)=\mathbf 0
+\qquad
+\mathbf e\mathbf e^\top+(-\mathbf e)(-\mathbf e)^\top=2\mathbf e\mathbf e^\top
+```
+
+벡터를 더하면 두 방향이 상쇄됩니다. 각 벡터와 그 전치의 곱을 더하면 두 이웃이 **같은 축을 따라 놓였다는 정보**가 남습니다. [이웃 여섯 개를 배치한 실험](#validation)에서 응력 텐서의 고유값으로 한 축에 모인 **능선**, 평면에 펼쳐진 **벽**, 세 축에 고르게 분포한 **매듭**을 구분했습니다.
+
+### 각 계산은 어떤 역할을 할까?
 
 | 설계 질문 | 수학적 선택 | 계산에서의 역할 |
 | --- | --- | --- |
@@ -74,6 +89,36 @@ ruby -run -e httpd -- --bind-address=127.0.0.1 --port=8768 .
 
 ## 산술적 구조와 벡터·텐서 기하
 
+### 핵심 수식 · 이웃의 배치에서 계량을 만드는 법
+
+정점 $u$와 연결된 이웃 $v$에 대해 거리 $d_{uv}$와 방향 벡터 $\mathbf e_{uv}$를 구합니다. 이웃마다 만든 행렬을 연결 가중치 $w_{uv}$에 따라 평균하면 **국소 응력 텐서** $T_u$가 됩니다.
+
+```math
+\boxed{
+G_u = I + \alpha T_u
+= I + \alpha\,
+\frac{\displaystyle\sum_{v\in N(u)}w_{uv}\,d_{uv}\,\mathbf e_{uv}\mathbf e_{uv}^{\top}}
+     {\displaystyle\sum_{v\in N(u)}w_{uv}}
+}
+```
+
+여기서 $N(u)$는 이웃 집합, $I$는 단위행렬, $\alpha$는 이웃의 배치가 계량에 미치는 영향을 조절하는 계수입니다. 첫 화면의 $\langle\cdot\rangle_w$는 위 식의 가중평균을 뜻합니다.
+
+**이 식이 움직임을 어떻게 바꿀까요?** 이웃이 좌우로 길게 늘어서 있다면 $T_u$의 가장 큰 고유값에 대응하는 축도 좌우를 향합니다. $\alpha>0$일 때 같은 크기의 힘을 주면, 계량을 적용한 가속도는 좌우 방향에서 그에 수직인 방향보다 작아집니다. 정점이 움직이면 이웃과의 거리와 방향이 달라지므로 다음 단계에서 계량도 다시 계산합니다.
+
+[텐서 계산](./sim_cosmic_3d.cpp#L1319-L1403) · [가속도에 계량 적용](./sim_cosmic_3d.cpp#L1644-L1659) · [최종 배치의 형태 분류](./compute_morph_3d.cpp#L107-L143)
+
+#### 거리 보정과 계량 정규화
+
+구현에서는 $\mathbf d_{uv}=\mathbf x_v-\mathbf x_u$로 두고, 두 점이 겹쳐도 나눗셈이 가능하도록 $d_{uv}=\sqrt{\|\mathbf d_{uv}\|^2+1}$과 $\mathbf e_{uv}=\mathbf d_{uv}/d_{uv}$를 사용합니다. 원래 그래프의 가중치 $w_{uv}$는 두 정점의 전도도에 따라 정합니다.
+
+```math
+\widetilde G_u=\frac{G_u}{(\det G_u)^{1/3}},\qquad
+\widetilde G_u^{-1}=\frac{\operatorname{adj}(G_u)}{(\det G_u)^{2/3}}
+```
+
+3차원에서 이렇게 정규화하면 $\det\widetilde G_u=1$이 됩니다. 엔진은 역행렬 $\widetilde G_u^{-1}$을 가속도에 적용합니다.
+
 ### 초기 배치와 계층 복원
 
 `mera2`는 연결이 강한 정점부터 묶어 작은 그래프를 만들고, 여기서 먼저 전체 형태를 계산합니다. 축약 단계와 원래 해상도에서 같은 위치 갱신 규칙을 사용합니다.
@@ -89,20 +134,13 @@ R_3(k)=\operatorname{frac}\left[
 
 이 수열을 구 내부의 위치로 변환합니다. 그래프를 펼칠 때도 같은 수열로 한 묶음에 속한 정점들을 조금씩 분리합니다. 정점 매칭과 간선 표본 추출은 별도의 시드에 영향을 받으므로 재실험할 때 입력 순서와 시드도 기록합니다.
 
-### 이웃의 거리와 방향
+### 스칼라 응력과 밀도장
 
-정점 $u$에서 이웃 $v$를 향한 변위를 $\mathbf d_{uv}=\mathbf x_v-\mathbf x_u$로 둡니다. 구현에서는 거리가 0에 가까울 때도 계산할 수 있도록 $d_{uv}=\sqrt{\|\mathbf d_{uv}\|^2+1}$을 쓰고 $\mathbf e_{uv}=\mathbf d_{uv}/d_{uv}$로 둡니다. $\langle\cdot\rangle_w$는 이웃 간 전도도에 따른 가중평균입니다.
+같은 이웃 벡터로 **스칼라 응력** $\tau_u$도 계산합니다. 이웃이 멀리 있고 방향이 서로 상쇄될수록 값이 커집니다. 이 값은 밀도장에서 힘을 계산할 때와 최종 배치에서 연결 점수를 구할 때 쓰입니다.
 
 ```math
-\begin{aligned}
-\tau_u &= \left(1-\left\|\langle\mathbf e_{uv}\rangle_w\right\|\right)\langle d_{uv}\rangle_w \\
-T_u &= \left\langle d_{uv}\,\mathbf e_{uv}\mathbf e_{uv}^{\top}\right\rangle_w \\
-G_u &= I+\alpha T_u,\qquad
-\widetilde G_u^{-1} = \frac{\operatorname{adj}(G_u)}{(\det G_u)^{2/3}}
-\end{aligned}
+\tau_u = \left(1-\left\|\langle\mathbf e_{uv}\rangle_w\right\|\right)\langle d_{uv}\rangle_w
 ```
-
-스칼라 응력 $\tau_u$는 이웃이 멀리 있고 방향이 분산될수록 커집니다. $T_u$는 그 분포의 방향을 보존합니다. 엔진은 계량의 행렬식이 1이 되도록 정규화하고, 그 역행렬로 힘에 대한 방향별 반응을 조절합니다.
 
 <details>
 <summary><b>밀도장과 위치 갱신</b></summary>
